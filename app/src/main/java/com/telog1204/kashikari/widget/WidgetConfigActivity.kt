@@ -1,0 +1,255 @@
+package com.telog1204.kashikari.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.lifecycle.lifecycleScope
+import com.telog1204.kashikari.KashikariApplication
+import com.telog1204.kashikari.data.Preset
+import com.telog1204.kashikari.domain.RecordType
+import com.telog1204.kashikari.domain.WidgetLayout
+import com.telog1204.kashikari.ui.components.PresetIconBadge
+import com.telog1204.kashikari.ui.components.contentColor
+import com.telog1204.kashikari.ui.components.symbol
+import com.telog1204.kashikari.ui.theme.AppColors
+import com.telog1204.kashikari.ui.theme.KashikariTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * ウィジェットを置くときの設定画面（設計書 9.2）。大きいときに出すボタンを選ぶ。
+ * Android 12 以上では、ウィジェットを長押しして開き直せる。
+ */
+class WidgetConfigActivity : ComponentActivity() {
+    private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        appWidgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        // 「完了」を押さずに閉じたときは、置くのを取りやめる
+        setResult(RESULT_CANCELED, resultIntent())
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
+        enableEdgeToEdge()
+        val app = application as KashikariApplication
+        lifecycleScope.launch {
+            val presets = app.presetRepository.presets.first()
+            val saved = loadSelection()
+            // まだ選んでいないときは、すべてにチェックが入った状態から始める
+            val initial = saved ?: WidgetLayout.selectedButtons(presets.map { it.id }, null)
+                .map { WidgetLayout.key(it) }
+                .toSet()
+            setContent {
+                KashikariTheme {
+                    val current by app.presetRepository.presets.collectAsState(presets)
+                    WidgetConfigScreen(presets = current, initialSelection = initial, onDone = ::complete)
+                }
+            }
+        }
+    }
+
+    private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+
+    private suspend fun loadSelection(): Set<String>? = try {
+        val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
+        WidgetSelection.read(getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId))
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
+    private fun complete(selection: Set<String>) {
+        lifecycleScope.launch {
+            try {
+                val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
+                updateAppWidgetState(this@WidgetConfigActivity, glanceId) { prefs ->
+                    WidgetSelection.write(prefs, selection)
+                }
+                KashikariWidget().update(this@WidgetConfigActivity, glanceId)
+                setResult(RESULT_OK, resultIntent())
+            } catch (e: IllegalArgumentException) {
+                // ウィジェットがもう無い
+            }
+            finish()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WidgetConfigScreen(
+    presets: List<Preset>,
+    initialSelection: Set<String>,
+    onDone: (Set<String>) -> Unit,
+) {
+    val colors = AppColors.current
+    var selected by rememberSaveable { mutableStateOf(ArrayList(initialSelection)) }
+
+    fun toggle(key: String, checked: Boolean) {
+        selected = ArrayList(selected.filter { it != key } + if (checked) listOf(key) else emptyList())
+    }
+
+    Scaffold(
+        containerColor = colors.screenBackground,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            TopAppBar(
+                title = { Text("大きいときに出すボタン") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.screenBackground),
+            )
+        },
+        bottomBar = {
+            Button(
+                onClick = { onDone(selected.toSet()) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(16.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text("完了")
+            }
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "並び順は設定画面の順番です",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            SectionTitle("決まった金額")
+            if (presets.isEmpty()) {
+                Text(
+                    text = "決まった金額のボタンはまだありません",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            } else {
+                SectionCard {
+                    presets.forEachIndexed { index, preset ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val key = WidgetLayout.presetKey(preset.id)
+                        CheckRow(checked = key in selected, onCheckedChange = { toggle(key, it) }) {
+                            PresetIconBadge(color = preset.color, icon = preset.icon, size = 32.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(preset.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("種類")
+            SectionCard {
+                RecordType.entries.forEachIndexed { index, type ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val key = WidgetLayout.typeKey(type)
+                    CheckRow(checked = key in selected, onCheckedChange = { toggle(key, it) }) {
+                        Text(
+                            text = "${type.symbol()} ${type.label}",
+                            color = type.contentColor(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.heightIn(min = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+    )
+}
+
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = AppColors.current.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun CheckRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Spacer(Modifier.width(12.dp))
+        content()
+    }
+}
