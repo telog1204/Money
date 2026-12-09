@@ -77,9 +77,9 @@ class RecordInputViewModel(
                     missing = true
                 } else {
                     selectType(record.type)
-                    setAmount(record.formula ?: record.amount.toString())
+                    applyAmount(record.formula ?: record.amount.toString())
                     updateMemo(record.memo)
-                    setOccurredAt(record.occurredAt)
+                    applyOccurredAt(record.occurredAt)
                     loaded = true
                     state[KEY_LOADED] = true
                 }
@@ -92,9 +92,9 @@ class RecordInputViewModel(
         state[KEY_TYPE] = value.name
     }
 
-    fun press(key: KeypadKey) = setAmount(AmountKeypad.press(amount, key))
+    fun press(key: KeypadKey) = applyAmount(AmountKeypad.press(amount, key))
 
-    private fun setAmount(value: String) {
+    private fun applyAmount(value: String) {
         amount = value
         state[KEY_AMOUNT] = value
     }
@@ -104,16 +104,16 @@ class RecordInputViewModel(
         state[KEY_MEMO] = value
     }
 
-    private fun setOccurredAt(value: Long) {
+    private fun applyOccurredAt(value: Long) {
         occurredAt = value
         state[KEY_OCCURRED_AT] = value
     }
 
     fun changeDate(date: LocalDate) =
-        setOccurredAt(RecordDateTime.withDate(occurredAt, date, ZoneId.systemDefault()))
+        applyOccurredAt(RecordDateTime.withDate(occurredAt, date, ZoneId.systemDefault()))
 
     fun changeTime(hour: Int, minute: Int) =
-        setOccurredAt(RecordDateTime.withTime(occurredAt, hour, minute, ZoneId.systemDefault()))
+        applyOccurredAt(RecordDateTime.withTime(occurredAt, hour, minute, ZoneId.systemDefault()))
 
     /** 保存できるときだけ記録（編集なら上書き）し、終わったら onDone を呼ぶ。 */
     fun save(onDone: () -> Unit) {
