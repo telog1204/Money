@@ -31,6 +31,8 @@ fun MainScreen(viewModel: MainViewModel) {
     val balance by viewModel.balance.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = AppColors.current.screenBackground,
+        // 固定の背景色はテーマの配色に含まれず文字色が決まらないため、明示する
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = { TopAppBar(title = { Text("貸し借り") }) },
     ) { padding ->
         Column(
@@ -55,7 +57,10 @@ private fun BalanceCard(balance: BigInteger) {
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.card),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Column(
             modifier = Modifier
