@@ -24,6 +24,10 @@ data class FixedColors(
     val minusBackground: Color,
     val screenBackground: Color,
     val card: Color,
+    /** 計算用キーボード：数字キー、記号キー（薄い青）、キーボードの背景 */
+    val keyDigit: Color,
+    val keySymbol: Color,
+    val keypadBackground: Color,
 )
 
 private val LightFixedColors = FixedColors(
@@ -33,6 +37,9 @@ private val LightFixedColors = FixedColors(
     minusBackground = Color(0xFFF9DEDC),
     screenBackground = Color(0xFFF7F8F5),
     card = Color(0xFFFFFFFF),
+    keyDigit = Color(0xFFFFFFFF),
+    keySymbol = Color(0xFFD6E4F5),
+    keypadBackground = Color(0xFFE9ECE7),
 )
 
 private val DarkFixedColors = FixedColors(
@@ -42,6 +49,9 @@ private val DarkFixedColors = FixedColors(
     minusBackground = Color(0xFF4A1A16),
     screenBackground = Color(0xFF121411),
     card = Color(0xFF1E201D),
+    keyDigit = Color(0xFF2C2F2B),
+    keySymbol = Color(0xFF2B3F55),
+    keypadBackground = Color(0xFF181A17),
 )
 
 private val LocalFixedColors = staticCompositionLocalOf { LightFixedColors }

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.telog1204.kashikari.ui.input.RecordInputActivity
 import com.telog1204.kashikari.ui.main.MainScreen
 import com.telog1204.kashikari.ui.main.MainViewModel
 import com.telog1204.kashikari.ui.theme.KashikariTheme
@@ -23,7 +24,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KashikariTheme {
-                MainScreen(viewModel)
+                MainScreen(
+                    viewModel = viewModel,
+                    onAddRecord = { startActivity(RecordInputActivity.intent(this@MainActivity)) },
+                )
             }
         }
     }
