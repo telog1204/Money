@@ -10,7 +10,12 @@ val sharedKeystorePassword: String? = System.getenv("KASHIKARI_KEYSTORE_PASSWORD
 
 android {
     namespace = "com.telog1204.kashikari"
-    compileSdk = 37
+    // Compose 1.13 は API 37.1 以上でのコンパイルが必要
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.telog1204.kashikari"
