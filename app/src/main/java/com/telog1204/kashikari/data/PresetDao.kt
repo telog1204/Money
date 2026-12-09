@@ -27,4 +27,13 @@ interface PresetDao {
 
     @Delete
     suspend fun delete(preset: Preset)
+
+    @Query("DELETE FROM presets WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM presets")
+    suspend fun maxSortOrder(): Int
+
+    @Query("UPDATE presets SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, sortOrder: Int)
 }

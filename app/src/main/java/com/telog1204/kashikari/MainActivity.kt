@@ -1,5 +1,6 @@
 package com.telog1204.kashikari
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,12 +11,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.telog1204.kashikari.ui.input.RecordInputActivity
 import com.telog1204.kashikari.ui.main.MainScreen
 import com.telog1204.kashikari.ui.main.MainViewModel
+import com.telog1204.kashikari.ui.settings.SettingsActivity
 import com.telog1204.kashikari.ui.theme.KashikariTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels {
         viewModelFactory {
-            initializer { MainViewModel((application as KashikariApplication).recordRepository) }
+            initializer {
+                val app = application as KashikariApplication
+                MainViewModel(app.recordRepository, app.presetRepository, app.presetRecorder)
+            }
         }
     }
 
@@ -28,6 +33,7 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onAddRecord = { startActivity(RecordInputActivity.intent(this@MainActivity)) },
                     onOpenRecord = { id -> startActivity(RecordInputActivity.editIntent(this@MainActivity, id)) },
+                    onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                 )
             }
         }

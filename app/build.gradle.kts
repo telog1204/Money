@@ -70,5 +70,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // 設定画面のボタンの並べ替え（ドラッグ）
+    implementation(libs.reorderable)
+
     testImplementation(libs.junit)
 }

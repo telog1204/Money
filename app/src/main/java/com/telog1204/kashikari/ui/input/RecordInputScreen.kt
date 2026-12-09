@@ -63,7 +63,9 @@ import com.telog1204.kashikari.domain.EvalResult
 import com.telog1204.kashikari.domain.MemoSuggestions
 import com.telog1204.kashikari.domain.MoneyFormat
 import com.telog1204.kashikari.domain.RecordDateTime
+import com.telog1204.kashikari.ui.components.AmountField
 import com.telog1204.kashikari.ui.components.CalculatorKeypad
+import com.telog1204.kashikari.ui.components.ResultLine
 import com.telog1204.kashikari.ui.components.TypeSelector
 import com.telog1204.kashikari.ui.theme.AppColors
 import java.time.LocalDate
@@ -288,57 +290,6 @@ private fun PickerField(
     ) {
         Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
-}
-
-/** 金額欄。タップすると計算用キーボードを出す（Android 標準のキーボードは出さない）。 */
-@Composable
-private fun AmountField(display: String, active: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(4.dp)
-    val borderColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = "金額",
-            style = MaterialTheme.typography.labelLarge,
-            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(shape)
-                .border(if (active) 2.dp else 1.dp, borderColor, shape)
-                .clickable(onClickLabel = "計算用キーボードを開く", role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Text(
-                text = display,
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.End,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/** 計算結果。空なら何も出さず、保存できないときは理由を出す。 */
-@Composable
-private fun ResultLine(evaluation: EvalResult) {
-    val (text, color) = when (evaluation) {
-        EvalResult.Empty -> "" to MaterialTheme.colorScheme.onSurfaceVariant
-        is EvalResult.Valid -> "= ${MoneyFormat.plain(evaluation.amount)}" to MaterialTheme.colorScheme.onSurface
-        is EvalResult.Invalid -> evaluation.reason to MaterialTheme.colorScheme.error
-    }
-    Text(
-        text = text,
-        color = color,
-        style = MaterialTheme.typography.titleMedium,
-        textAlign = TextAlign.End,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 24.dp),
-    )
 }
 
 /** メモ欄のすぐ下に出す候補 */
