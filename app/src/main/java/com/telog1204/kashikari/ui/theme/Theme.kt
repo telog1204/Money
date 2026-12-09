@@ -1,0 +1,88 @@
+package com.telog1204.kashikari.ui.theme
+
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+
+/** 設計書 7.2 の固定の色。ダークモードの値は仕上げの段階でコントラストを確かめて調整する。 */
+@Immutable
+data class FixedColors(
+    val plusContent: Color,
+    val plusBackground: Color,
+    val minusContent: Color,
+    val minusBackground: Color,
+    val screenBackground: Color,
+    val card: Color,
+)
+
+private val LightFixedColors = FixedColors(
+    plusContent = Color(0xFF1E6B3A),
+    plusBackground = Color(0xFFDDEFE2),
+    minusContent = Color(0xFFB3261E),
+    minusBackground = Color(0xFFF9DEDC),
+    screenBackground = Color(0xFFF7F8F5),
+    card = Color(0xFFFFFFFF),
+)
+
+private val DarkFixedColors = FixedColors(
+    plusContent = Color(0xFF8FD5A6),
+    plusBackground = Color(0xFF1B3A26),
+    minusContent = Color(0xFFFFB4AB),
+    minusBackground = Color(0xFF4A1A16),
+    screenBackground = Color(0xFF121411),
+    card = Color(0xFF1E201D),
+)
+
+private val LocalFixedColors = staticCompositionLocalOf { LightFixedColors }
+
+object AppColors {
+    val current: FixedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalFixedColors.current
+}
+
+/** Dynamic Color に対応していないスマホで使う色（メインの色 #33618E） */
+private val FallbackLightScheme = lightColorScheme(
+    primary = Color(0xFF33618E),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD1E4FF),
+    onPrimaryContainer = Color(0xFF001D36),
+)
+
+private val FallbackDarkScheme = darkColorScheme(
+    primary = Color(0xFF9FCAFC),
+    onPrimary = Color(0xFF003258),
+    primaryContainer = Color(0xFF16497A),
+    onPrimaryContainer = Color(0xFFD1E4FF),
+)
+
+@Composable
+fun KashikariTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val colorScheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+
+        darkTheme -> FallbackDarkScheme
+        else -> FallbackLightScheme
+    }
+    CompositionLocalProvider(LocalFixedColors provides if (darkTheme) DarkFixedColors else LightFixedColors) {
+        MaterialTheme(colorScheme = colorScheme, content = content)
+    }
+}
