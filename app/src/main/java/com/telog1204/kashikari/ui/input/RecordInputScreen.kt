@@ -1,10 +1,14 @@
 package com.telog1204.kashikari.ui.input
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -55,9 +62,12 @@ import com.telog1204.kashikari.domain.AmountExpression
 import com.telog1204.kashikari.domain.EvalResult
 import com.telog1204.kashikari.domain.MemoSuggestions
 import com.telog1204.kashikari.domain.MoneyFormat
+import com.telog1204.kashikari.domain.RecordDateTime
 import com.telog1204.kashikari.ui.components.CalculatorKeypad
 import com.telog1204.kashikari.ui.components.TypeSelector
 import com.telog1204.kashikari.ui.theme.AppColors
+import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +80,10 @@ fun RecordInputScreen(viewModel: RecordInputViewModel, onClose: () -> Unit) {
     val evaluation by remember { derivedStateOf { AmountExpression.evaluate(viewModel.amount) } }
     val stats by viewModel.memoStats.collectAsStateWithLifecycle()
     val suggestions = remember(viewModel.memo, stats) { MemoSuggestions.suggest(viewModel.memo, stats) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    // 編集する記録がほかで削除されていたら、画面を閉じる
+    LaunchedEffect(viewModel.missing) { if (viewModel.missing) onClose() }
 
     // 計算用キーボードが出ているときの「戻る」は、キーボードを閉じるだけにする
     BackHandler(enabled = keypadVisible) { keypadVisible = false }
@@ -84,11 +98,11 @@ fun RecordInputScreen(viewModel: RecordInputViewModel, onClose: () -> Unit) {
                         Icon(painterResource(R.drawable.ic_close), contentDescription = "閉じる")
                     }
                 },
-                title = { Text("記録する") },
+                title = { Text(if (viewModel.isEdit) "記録を編集" else "記録する") },
                 actions = {
                     TextButton(
                         onClick = { viewModel.save(onClose) },
-                        enabled = evaluation is EvalResult.Valid,
+                        enabled = viewModel.loaded && evaluation is EvalResult.Valid,
                     ) {
                         Text("保存", style = MaterialTheme.typography.titleMedium)
                     }
@@ -151,11 +165,128 @@ fun RecordInputScreen(viewModel: RecordInputViewModel, onClose: () -> Unit) {
                         )
                     }
                 }
+
+                if (viewModel.isEdit) {
+                    DateTimeFields(
+                        occurredAt = viewModel.occurredAt,
+                        onBeforeOpen = {
+                            focusManager.clearFocus()
+                            keypadVisible = false
+                        },
+                        onDateChange = viewModel::changeDate,
+                        onTimeChange = viewModel::changeTime,
+                    )
+                    TextButton(
+                        onClick = {
+                            keypadVisible = false
+                            confirmDelete = true
+                        },
+                        enabled = viewModel.loaded,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = "この記録を削除",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
             }
             if (keypadVisible) {
                 CalculatorKeypad(onKey = viewModel::press)
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text("この記録を削除しますか？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.delete(onClose)
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("キャンセル") }
+            },
+        )
+    }
+}
+
+/** 記録の編集画面の「日時」。日付と時刻を分け、タップで Android 標準の選択ダイアログを開く。 */
+@Composable
+private fun DateTimeFields(
+    occurredAt: Long,
+    onBeforeOpen: () -> Unit,
+    onDateChange: (LocalDate) -> Unit,
+    onTimeChange: (hour: Int, minute: Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val dateTime = RecordDateTime.toZoned(occurredAt, ZoneId.systemDefault())
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = "日時",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PickerField(
+                text = RecordDateTime.dateLabel(dateTime.toLocalDate()),
+                clickLabel = "日付を変更",
+                modifier = Modifier.weight(3f),
+                onClick = {
+                    onBeforeOpen()
+                    DatePickerDialog(
+                        context,
+                        { _, year, month, day -> onDateChange(LocalDate.of(year, month + 1, day)) },
+                        dateTime.year,
+                        dateTime.monthValue - 1,
+                        dateTime.dayOfMonth,
+                    ).show()
+                },
+            )
+            PickerField(
+                text = RecordDateTime.timeLabel(dateTime.toLocalTime()),
+                clickLabel = "時刻を変更",
+                modifier = Modifier.weight(2f),
+                onClick = {
+                    onBeforeOpen()
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute -> onTimeChange(hour, minute) },
+                        dateTime.hour,
+                        dateTime.minute,
+                        DateFormat.is24HourFormat(context),
+                    ).show()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PickerField(
+    text: String,
+    clickLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
 }
 

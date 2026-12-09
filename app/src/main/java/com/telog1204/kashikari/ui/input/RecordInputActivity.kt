@@ -14,7 +14,7 @@ import com.telog1204.kashikari.KashikariApplication
 import com.telog1204.kashikari.domain.RecordType
 import com.telog1204.kashikari.ui.theme.KashikariTheme
 
-/** 入力画面（新しく記録する） */
+/** 入力画面（新しく記録する）と、記録の編集画面 */
 class RecordInputActivity : ComponentActivity() {
     private val viewModel: RecordInputViewModel by viewModels {
         viewModelFactory {
@@ -42,5 +42,10 @@ class RecordInputActivity : ComponentActivity() {
         fun intent(context: Context, type: RecordType = RecordType.LEND): Intent =
             Intent(context, RecordInputActivity::class.java)
                 .putExtra(RecordInputViewModel.KEY_TYPE, type.name)
+
+        /** 記録の編集画面として開く */
+        fun editIntent(context: Context, recordId: Long): Intent =
+            Intent(context, RecordInputActivity::class.java)
+                .putExtra(RecordInputViewModel.KEY_RECORD_ID, recordId)
     }
 }

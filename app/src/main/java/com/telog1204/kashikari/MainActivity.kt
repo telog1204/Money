@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
                 MainScreen(
                     viewModel = viewModel,
                     onAddRecord = { startActivity(RecordInputActivity.intent(this@MainActivity)) },
+                    onOpenRecord = { id -> startActivity(RecordInputActivity.editIntent(this@MainActivity, id)) },
                 )
             }
         }

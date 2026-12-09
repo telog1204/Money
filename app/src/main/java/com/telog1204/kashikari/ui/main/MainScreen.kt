@@ -1,5 +1,6 @@
 package com.telog1204.kashikari.ui.main
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,7 +44,11 @@ import java.math.BigInteger
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: MainViewModel, onAddRecord: () -> Unit) {
+fun MainScreen(
+    viewModel: MainViewModel,
+    onAddRecord: () -> Unit,
+    onOpenRecord: (Long) -> Unit,
+) {
     val balance by viewModel.balance.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val colors = AppColors.current
@@ -100,7 +105,7 @@ fun MainScreen(viewModel: MainViewModel, onAddRecord: () -> Unit) {
                 }
 
                 else -> days.forEach { day ->
-                    item(key = "day-${day.date}") { DaySection(day) }
+                    item(key = "day-${day.date}") { DaySection(day, onOpenRecord) }
                 }
             }
         }
@@ -141,7 +146,7 @@ private fun BalanceCard(balance: BigInteger) {
 }
 
 @Composable
-private fun DaySection(day: HistoryDay) {
+private fun DaySection(day: HistoryDay, onOpenRecord: (Long) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = day.header,
@@ -163,17 +168,18 @@ private fun DaySection(day: HistoryDay) {
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
-                HistoryRow(item)
+                HistoryRow(item, onClick = { onOpenRecord(item.id) })
             }
         }
     }
 }
 
 @Composable
-private fun HistoryRow(item: HistoryItem) {
+private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = "編集", onClick = onClick)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
