@@ -71,27 +71,51 @@ class KashikariWidget : GlanceAppWidget() {
         provideContent {
             val balance by app.recordRepository.balance.collectAsState(initialBalance)
             val presets by app.presetRepository.presets.collectAsState(initialPresets)
-            val selection = WidgetSelection.read(currentState<Preferences>())
-            WidgetContent(context, balance, presets, selection)
+            val prefs = currentState<Preferences>()
+            WidgetContent(
+                context = context,
+                balance = balance,
+                presets = presets,
+                selection = WidgetSelection.read(prefs),
+                transparency = WidgetSelection.readTransparency(prefs),
+            )
         }
     }
 }
 
-/** 固定の色（ダークモード用の色は手順8で加える） */
+/** ウィジェットの色。day はライトモード、night はダークモード（アプリの固定の色と同じ） */
 private object WidgetColors {
-    val background = color(0xFFFFFFFF)
-    val text = color(0xFF1A1C19)
-    val subText = color(0xFF44483F)
-    val plus = color(0xFF1E6B3A)
-    val plusBackground = color(0xFFDDEFE2)
-    val minus = color(0xFFB3261E)
-    val minusBackground = color(0xFFF9DEDC)
+    private const val BACKGROUND_DAY = 0xFFFFFFFF
+    private const val BACKGROUND_NIGHT = 0xFF1E201D
 
+    val text = ColorProvider(day = Color(0xFF1A1C19), night = Color(0xFFE2E3DD))
+    val subText = ColorProvider(day = Color(0xFF44483F), night = Color(0xFFC4C8BB))
+    val plus = ColorProvider(day = Color(0xFF1E6B3A), night = Color(0xFF8FD5A6))
+    val plusBackground = ColorProvider(day = Color(0xFFDDEFE2), night = Color(0xFF1B3A26))
+    val minus = ColorProvider(day = Color(0xFFB3261E), night = Color(0xFFFFB4AB))
+    val minusBackground = ColorProvider(day = Color(0xFFF9DEDC), night = Color(0xFF4A1A16))
+
+    /** 背景。透明度（%）の分だけ透けさせる */
+    fun background(transparency: Int): ColorProvider {
+        val alpha = WidgetLayout.backgroundAlpha(transparency)
+        return ColorProvider(
+            day = Color(BACKGROUND_DAY).copy(alpha = alpha),
+            night = Color(BACKGROUND_NIGHT).copy(alpha = alpha),
+        )
+    }
+
+    /** 決まった金額のボタンの色（ダークモード用の色は手順8で加える） */
     fun color(argb: Long) = ColorProvider(day = Color(argb), night = Color(argb))
 }
 
 @Composable
-private fun WidgetContent(context: Context, balance: BigInteger, presets: List<Preset>, selection: Set<String>?) {
+private fun WidgetContent(
+    context: Context,
+    balance: BigInteger,
+    presets: List<Preset>,
+    selection: Set<String>?,
+    transparency: Int,
+) {
     val size = LocalSize.current
     val openApp = actionStartActivity(
         Intent(context, MainActivity::class.java)
@@ -101,7 +125,7 @@ private fun WidgetContent(context: Context, balance: BigInteger, presets: List<P
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(WidgetColors.background)
+            .background(WidgetColors.background(transparency))
             .cornerRadius(16.dp)
             .padding(WidgetLayout.PADDING_DP.dp),
     ) {

@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -39,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -57,6 +61,7 @@ import com.telog1204.kashikari.ui.theme.AppColors
 import com.telog1204.kashikari.ui.theme.KashikariTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * ウィジェットを置くときの設定画面（設計書 9.2）。大きいときに出すボタンを選ぶ。
@@ -79,15 +84,20 @@ class WidgetConfigActivity : ComponentActivity() {
         val app = application as KashikariApplication
         lifecycleScope.launch {
             val presets = app.presetRepository.presets.first()
-            val saved = loadSelection()
+            val saved = loadSettings()
             // まだ選んでいないときは、すべてにチェックが入った状態から始める
-            val initial = saved ?: WidgetLayout.selectedButtons(presets.map { it.id }, null)
+            val initial = saved.first ?: WidgetLayout.selectedButtons(presets.map { it.id }, null)
                 .map { WidgetLayout.key(it) }
                 .toSet()
             setContent {
                 KashikariTheme {
                     val current by app.presetRepository.presets.collectAsState(presets)
-                    WidgetConfigScreen(presets = current, initialSelection = initial, onDone = ::complete)
+                    WidgetConfigScreen(
+                        presets = current,
+                        initialSelection = initial,
+                        initialTransparency = saved.second,
+                        onDone = ::complete,
+                    )
                 }
             }
         }
@@ -95,19 +105,21 @@ class WidgetConfigActivity : ComponentActivity() {
 
     private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
 
-    private suspend fun loadSelection(): Set<String>? = try {
+    /** 保存してある（選んだボタン, 背景の透明度）。選んだボタンは、まだ選んでいなければ null */
+    private suspend fun loadSettings(): Pair<Set<String>?, Int> = try {
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
-        WidgetSelection.read(getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId))
+        val prefs = getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId)
+        WidgetSelection.read(prefs) to WidgetSelection.readTransparency(prefs)
     } catch (e: IllegalArgumentException) {
-        null
+        null to 0
     }
 
-    private fun complete(selection: Set<String>) {
+    private fun complete(selection: Set<String>, transparency: Int) {
         lifecycleScope.launch {
             try {
                 val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
                 updateAppWidgetState(this@WidgetConfigActivity, glanceId) { prefs ->
-                    WidgetSelection.write(prefs, selection)
+                    WidgetSelection.write(prefs, selection, WidgetLayout.clampTransparency(transparency))
                 }
                 KashikariWidget().update(this@WidgetConfigActivity, glanceId)
                 setResult(RESULT_OK, resultIntent())
@@ -124,10 +136,12 @@ class WidgetConfigActivity : ComponentActivity() {
 private fun WidgetConfigScreen(
     presets: List<Preset>,
     initialSelection: Set<String>,
-    onDone: (Set<String>) -> Unit,
+    initialTransparency: Int,
+    onDone: (selection: Set<String>, transparency: Int) -> Unit,
 ) {
     val colors = AppColors.current
     var selected by rememberSaveable { mutableStateOf(ArrayList(initialSelection)) }
+    var transparency by rememberSaveable { mutableStateOf(initialTransparency) }
 
     fun toggle(key: String, checked: Boolean) {
         selected = ArrayList(selected.filter { it != key } + if (checked) listOf(key) else emptyList())
@@ -144,7 +158,7 @@ private fun WidgetConfigScreen(
         },
         bottomBar = {
             Button(
-                onClick = { onDone(selected.toSet()) },
+                onClick = { onDone(selected.toSet(), transparency) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -205,6 +219,39 @@ private fun WidgetConfigScreen(
                         )
                     }
                 }
+            }
+            SectionTitle("背景の透明度")
+            SectionCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Slider(
+                        value = transparency.toFloat(),
+                        onValueChange = { transparency = WidgetLayout.clampTransparency(it.roundToInt()) },
+                        valueRange = WidgetLayout.TRANSPARENCY_MIN.toFloat()..WidgetLayout.TRANSPARENCY_MAX.toFloat(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = "背景の透明度"
+                                stateDescription = "$transparency%"
+                            },
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "$transparency%",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.width(56.dp),
+                    )
+                }
+                Text(
+                    text = "0%で透けず、100%で完全に透明になります",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
             }
             Spacer(Modifier.heightIn(min = 8.dp))
         }

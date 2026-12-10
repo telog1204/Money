@@ -13,6 +13,15 @@ class WidgetLayoutTest {
     }
 
     @Test
+    fun transparency() {
+        assertEquals(1f, WidgetLayout.backgroundAlpha(0), 0.0001f)
+        assertEquals(0.6f, WidgetLayout.backgroundAlpha(40), 0.0001f)
+        assertEquals(0f, WidgetLayout.backgroundAlpha(100), 0.0001f)
+        assertEquals(1f, WidgetLayout.backgroundAlpha(-5), 0.0001f)
+        assertEquals(0f, WidgetLayout.backgroundAlpha(150), 0.0001f)
+    }
+
+    @Test
     fun rowsByHeight() {
         // 12 + 40 + 8 + 12 = 72 が上下の余白と上の行
         assertEquals(0, WidgetLayout.buttonRows(110f))

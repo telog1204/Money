@@ -22,6 +22,16 @@ object WidgetLayout {
 
     fun isLarge(widthDp: Float): Boolean = widthDp >= LARGE_MIN_WIDTH_DP
 
+    const val TRANSPARENCY_MIN = 0
+    const val TRANSPARENCY_MAX = 100
+
+    /** 背景の透明度（%）を 0〜100 に収める */
+    fun clampTransparency(percent: Int): Int = percent.coerceIn(TRANSPARENCY_MIN, TRANSPARENCY_MAX)
+
+    /** 背景の透明度（%）を、背景の濃さ（1 = 透けない、0 = 完全に透明）に直す */
+    fun backgroundAlpha(transparencyPercent: Int): Float =
+        1f - clampTransparency(transparencyPercent) / 100f
+
     /** 高さ（dp）に入るボタンの行数 */
     fun buttonRows(heightDp: Float): Int {
         val available = heightDp - PADDING_DP * 2 - HEADER_HEIGHT_DP - HEADER_GAP_DP
