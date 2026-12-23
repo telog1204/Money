@@ -31,6 +31,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.settings.ShortcutSelectActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.preset.PresetEditActivity"
             android:exported="false"
             android:screenOrientation="portrait"

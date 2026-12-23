@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.telog1204.kashikari.R
@@ -63,10 +64,12 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenPreset: (Long) -> Unit,
     onAddPreset: () -> Unit,
+    onOpenShortcuts: () -> Unit,
 ) {
     val colors = AppColors.current
     val haptic = LocalHapticFeedback.current
     val saved by viewModel.presets.collectAsStateWithLifecycle()
+    val shortcutSummary by viewModel.shortcutSummary.collectAsStateWithLifecycle()
 
     // ドラッグ中は画面の中だけで並べ替え、指を離したときに保存する
     var list by remember { mutableStateOf(emptyList<Preset>()) }
@@ -185,17 +188,59 @@ fun SettingsScreen(
                     }
                 }
             }
+            item(key = "shortcuts-title") {
+                SectionTitle("ショートカット（アイコン長押し）", topPadding = 24.dp)
+            }
+            item(key = "shortcuts-row") {
+                Surface(
+                    color = colors.card,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shape = sectionShape(isFirst = true, isLast = true),
+                ) {
+                    NavigationRow(title = "表示するボタン", detail = shortcutSummary, onClick = onOpenShortcuts)
+                }
+            }
         }
     }
 }
 
+/** タップで別の画面を開く行（名前、補足、右向きの矢印） */
 @Composable
-private fun SectionTitle(text: String) {
+private fun NavigationRow(title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ms_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, topPadding: Dp = 8.dp) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 4.dp, top = topPadding, bottom = 8.dp),
     )
 }
 

@@ -70,6 +70,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // 設定の保存
+    implementation(libs.androidx.datastore.preferences)
+
     // ウィジェット
     implementation(libs.androidx.glance.appwidget)
 

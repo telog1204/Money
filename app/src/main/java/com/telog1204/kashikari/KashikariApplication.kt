@@ -6,6 +6,7 @@ import com.telog1204.kashikari.data.AppDatabase
 import com.telog1204.kashikari.data.PresetRecorder
 import com.telog1204.kashikari.data.PresetRepository
 import com.telog1204.kashikari.data.RecordRepository
+import com.telog1204.kashikari.data.SettingsRepository
 import com.telog1204.kashikari.widget.KashikariWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ class KashikariApplication : Application() {
     val recordRepository: RecordRepository by lazy { RecordRepository(database.recordDao()) }
     val presetRepository: PresetRepository by lazy { PresetRepository(database, database.presetDao()) }
     val presetRecorder: PresetRecorder by lazy { PresetRecorder(recordRepository) }
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -32,6 +34,12 @@ class KashikariApplication : Application() {
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { KashikariWidget().updateAll(this@KashikariApplication) }
+        }
+        // ボタンや選択が変わったら、アイコン長押しのショートカットを作り直す
+        appScope.launch {
+            combine(presetRepository.presets, settingsRepository.shortcutPresetIds) { presets, ids -> presets to ids }
+                .distinctUntilChanged()
+                .collect { (presets, ids) -> ShortcutPublisher.publish(this@KashikariApplication, presets, ids) }
         }
     }
 }

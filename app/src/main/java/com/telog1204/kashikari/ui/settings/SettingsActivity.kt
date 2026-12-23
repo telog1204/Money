@@ -1,5 +1,6 @@
 package com.telog1204.kashikari.ui.settings
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +15,10 @@ import com.telog1204.kashikari.ui.theme.KashikariTheme
 class SettingsActivity : ComponentActivity() {
     private val viewModel: SettingsViewModel by viewModels {
         viewModelFactory {
-            initializer { SettingsViewModel((application as KashikariApplication).presetRepository) }
+            initializer {
+                val app = application as KashikariApplication
+                SettingsViewModel(app.presetRepository, app.settingsRepository)
+            }
         }
     }
 
@@ -28,6 +32,9 @@ class SettingsActivity : ComponentActivity() {
                     onBack = { finish() },
                     onOpenPreset = { id -> startActivity(PresetEditActivity.editIntent(this@SettingsActivity, id)) },
                     onAddPreset = { startActivity(PresetEditActivity.addIntent(this@SettingsActivity)) },
+                    onOpenShortcuts = {
+                        startActivity(Intent(this@SettingsActivity, ShortcutSelectActivity::class.java))
+                    },
                 )
             }
         }
