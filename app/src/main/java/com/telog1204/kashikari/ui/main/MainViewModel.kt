@@ -65,8 +65,9 @@ class MainViewModel(
     presetRepository: PresetRepository,
     private val recorder: PresetRecorder,
 ) : ViewModel() {
-    val balance: StateFlow<BigInteger> = recordRepository.balance
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BigInteger.ZERO)
+    /** 読み込み中は null */
+    val balance: StateFlow<BigInteger?> = recordRepository.balance
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 読み込み中は null */
     val history: StateFlow<List<HistoryDay>?> = recordRepository.records

@@ -15,9 +15,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/** 設計書 7.2 の固定の色。ダークモードの値は仕上げの段階でコントラストを確かめて調整する。 */
+/** 設計書 7.2 の固定の色。文字と背景のコントラスト比は、どちらのモードでも 4.5:1 以上にする。 */
 @Immutable
 data class FixedColors(
+    /** ダークモードか。決まった金額のボタンの色（PresetColor）を選ぶのに使う */
+    val isDark: Boolean,
     val plusContent: Color,
     val plusBackground: Color,
     val minusContent: Color,
@@ -31,6 +33,7 @@ data class FixedColors(
 )
 
 private val LightFixedColors = FixedColors(
+    isDark = false,
     plusContent = Color(0xFF1E6B3A),
     plusBackground = Color(0xFFDDEFE2),
     minusContent = Color(0xFFB3261E),
@@ -43,6 +46,7 @@ private val LightFixedColors = FixedColors(
 )
 
 private val DarkFixedColors = FixedColors(
+    isDark = true,
     plusContent = Color(0xFF8FD5A6),
     plusBackground = Color(0xFF1B3A26),
     minusContent = Color(0xFFFFB4AB),

@@ -75,6 +75,7 @@ import com.telog1204.kashikari.ui.components.backgroundColor
 import com.telog1204.kashikari.ui.components.contentColor
 import com.telog1204.kashikari.ui.components.drawableRes
 import com.telog1204.kashikari.ui.theme.AppColors
+import com.telog1204.kashikari.ui.theme.isLargeText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,16 +127,11 @@ fun PresetEditScreen(viewModel: PresetEditViewModel, onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 // 1. 名前
-                OutlinedTextField(
-                    value = viewModel.name,
-                    onValueChange = viewModel::updateName,
-                    label = { Text("名前（記録のメモにもなります）") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(hideKeypadOnFocus),
+                NameField(
+                    name = viewModel.name,
+                    onNameChange = viewModel::updateName,
+                    onDone = { focusManager.clearFocus() },
+                    modifier = hideKeypadOnFocus,
                 )
 
                 // 2. 種類
@@ -246,6 +242,33 @@ private fun Field(label: String, content: @Composable () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         content()
+    }
+}
+
+@Composable
+private fun NameField(
+    name: String,
+    onNameChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = "名前（記録のメモにもなります）"
+    val textField: @Composable (label: (@Composable () -> Unit)?) -> Unit = { innerLabel ->
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = innerLabel,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
+    if (isLargeText()) {
+        // 文字が大きいと、欄の中では見出しが折り返して読みにくいので、ほかの欄と同じように上に出す
+        Field(label) { textField(null) }
+    } else {
+        textField { Text(label) }
     }
 }
 

@@ -69,4 +69,71 @@ class WidgetLayoutTest {
         assertEquals(buttons.take(4), WidgetLayout.visible(buttons, 180f))
         assertEquals(emptyList<WidgetButton>(), WidgetLayout.visible(buttons, 100f))
     }
+
+    @Test
+    fun buttonWidthIsHalfOfTheRest() {
+        // 250 から左右の余白 24 とボタンの間 6 を引いて、2列に分ける
+        assertEquals(110f, WidgetLayout.buttonWidth(250f), 0.0001f)
+    }
+
+    @Test
+    fun textKeepsItsSizeWhenItFits() {
+        assertEquals(24f, fit(maxSp = 24f, maxWidthDp = 240f, letters = 10f), 0f)
+        // 上の行（高さ40dp）は、標準の文字サイズなら 24sp のまま入る
+        assertEquals(24f, fit(maxSp = 24f, maxHeightDp = WidgetLayout.HEADER_HEIGHT_DP), 0f)
+    }
+
+    @Test
+    fun textShrinksToTheWidth() {
+        assertEquals(20f, fit(maxSp = 24f, maxWidthDp = 200f, letters = 10f), 0f)
+        // 文字サイズの設定が2倍なら、sp では半分になる
+        assertEquals(10f, fit(maxSp = 24f, maxWidthDp = 200f, letters = 10f, scale = 2f), 0f)
+    }
+
+    @Test
+    fun textShrinksToTheHeight() {
+        // 13.5sp → 27dp → 1行 39.15dp。14sp だと 40.6dp で入らない
+        assertEquals(13.5f, fit(maxSp = 24f, maxHeightDp = 40f, scale = 2f), 0f)
+    }
+
+    @Test
+    fun textStopsShrinkingAtReadableSize() {
+        assertEquals(10f, fit(maxSp = 13f, maxWidthDp = 20f, letters = 30f), 0f)
+        assertEquals(5f, fit(maxSp = 13f, maxWidthDp = 20f, letters = 30f, scale = 2f), 0f)
+    }
+
+    @Test
+    fun smallAmountLeavesRoomForLabels() {
+        assertEquals(26f, smallAmount(innerHeightDp = 86f, scale = 1f), 0f)
+        assertEquals(22.5f, smallAmount(innerHeightDp = 86f, scale = 1.3f), 0f)
+    }
+
+    /** 「残り」の文字より小さくなるときは、アプリ名の行の高さも金額に使う */
+    @Test
+    fun smallAmountUsesAppNameRowWhenTooLow() {
+        assertEquals(17.5f, smallAmount(innerHeightDp = 86f, scale = 2f), 0f)
+    }
+
+    /** 1文字の幅が文字の大きさと同じフォントで、文字サイズの設定が [scale] 倍のとき */
+    private fun fit(
+        maxSp: Float,
+        maxWidthDp: Float = 1_000f,
+        maxHeightDp: Float = 1_000f,
+        letters: Float = 1f,
+        scale: Float = 1f,
+    ): Float = WidgetLayout.fittingTextSp(
+        maxSp = maxSp,
+        maxWidthDp = maxWidthDp,
+        maxHeightDp = maxHeightDp,
+        toDp = { it * scale },
+        widthDp = { it * scale * letters },
+    )
+
+    private fun smallAmount(innerHeightDp: Float, scale: Float): Float = WidgetLayout.smallAmountSp(
+        innerHeightDp = innerHeightDp,
+        titleSp = 12f,
+        titleHeightDp = WidgetLayout.lineHeight(12f * scale),
+        appNameHeightDp = WidgetLayout.lineHeight(11f * scale),
+        fit = { maxHeight -> fit(maxSp = 26f, maxHeightDp = maxHeight, scale = scale) },
+    )
 }

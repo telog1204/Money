@@ -2,4 +2,7 @@
 <resources>
     <color name="screen_background">#F7F8F5</color>
     <color name="ic_launcher_background">#33618E</color>
+    <!-- 日付と時刻の選択ダイアログの色。アプリの基本の色（Theme.kt の primary）と同じにする。
+         Android 12 以上では壁紙に合わせた色になるので、v31 と v34 のフォルダーで切り替える -->
+    <color name="dialog_accent">#33618E</color>
 </resources>

@@ -229,7 +229,7 @@ private fun ChoiceCell(
     Box(
         modifier = modifier
             .padding(vertical = 2.dp)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(percent = 50))
             .background(if (selected) scheme.primary else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)

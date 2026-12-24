@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,12 +42,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -59,6 +65,7 @@ import com.telog1204.kashikari.ui.components.contentColor
 import com.telog1204.kashikari.ui.components.symbol
 import com.telog1204.kashikari.ui.theme.AppColors
 import com.telog1204.kashikari.ui.theme.KashikariTheme
+import com.telog1204.kashikari.ui.theme.isLargeText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -152,7 +159,21 @@ private fun WidgetConfigScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text("大きいときに出すボタン") },
+                title = {
+                    Text(
+                        text = "大きいときに出すボタン",
+                        maxLines = 1,
+                        // 文字が大きいと上の帯に入らないので、1行に入る大きさまで小さくする
+                        autoSize = if (isLargeText()) {
+                            TextAutoSize.StepBased(
+                                minFontSize = 12.sp,
+                                maxFontSize = MaterialTheme.typography.titleLarge.fontSize,
+                            )
+                        } else {
+                            null
+                        },
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.screenBackground),
             )
         },
@@ -240,11 +261,22 @@ private fun WidgetConfigScreen(
                             },
                     )
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = "$transparency%",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.width(56.dp),
-                    )
+                    Box(modifier = Modifier.widthIn(min = 56.dp)) {
+                        // 見えない「100%」で幅を取っておき、文字が大きくても折り返さず、数字が変わっても幅が動かないようにする
+                        Text(
+                            text = "${WidgetLayout.TRANSPARENCY_MAX}%",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .alpha(0f)
+                                .clearAndSetSemantics {},
+                        )
+                        Text(
+                            text = "$transparency%",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Text(
                     text = "0%で透けず、100%で完全に透明になります",

@@ -68,6 +68,7 @@ import com.telog1204.kashikari.ui.components.CalculatorKeypad
 import com.telog1204.kashikari.ui.components.ResultLine
 import com.telog1204.kashikari.ui.components.TypeSelector
 import com.telog1204.kashikari.ui.theme.AppColors
+import com.telog1204.kashikari.ui.theme.isLargeText
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -236,11 +237,11 @@ private fun DateTimeFields(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val dateField: @Composable (Modifier) -> Unit = { modifier ->
             PickerField(
                 text = RecordDateTime.dateLabel(dateTime.toLocalDate()),
                 clickLabel = "日付を変更",
-                modifier = Modifier.weight(3f),
+                modifier = modifier,
                 onClick = {
                     onBeforeOpen()
                     DatePickerDialog(
@@ -252,10 +253,12 @@ private fun DateTimeFields(
                     ).show()
                 },
             )
+        }
+        val timeField: @Composable (Modifier) -> Unit = { modifier ->
             PickerField(
                 text = RecordDateTime.timeLabel(dateTime.toLocalTime()),
                 clickLabel = "時刻を変更",
-                modifier = Modifier.weight(2f),
+                modifier = modifier,
                 onClick = {
                     onBeforeOpen()
                     TimePickerDialog(
@@ -267,6 +270,18 @@ private fun DateTimeFields(
                     ).show()
                 },
             )
+        }
+        // 文字が大きいときは、横に並べると日付が切れるので、縦に並べる
+        if (isLargeText()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                dateField(Modifier.fillMaxWidth())
+                timeField(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                dateField(Modifier.weight(3f))
+                timeField(Modifier.weight(2f))
+            }
         }
     }
 }
@@ -288,7 +303,11 @@ private fun PickerField(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = if (isLargeText()) Int.MAX_VALUE else 1,
+        )
     }
 }
 

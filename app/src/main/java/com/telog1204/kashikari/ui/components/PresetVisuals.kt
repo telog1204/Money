@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +33,19 @@ import com.telog1204.kashikari.data.Preset
 import com.telog1204.kashikari.domain.PresetColor
 import com.telog1204.kashikari.domain.PresetFormat
 import com.telog1204.kashikari.domain.PresetIcon
+import com.telog1204.kashikari.ui.theme.AppColors
 
-/** ボタンの背景色（ダークモード用の色は手順8で加える） */
-val PresetColor.backgroundColor: Color get() = Color(background)
+/** ボタンの背景色 */
+val PresetColor.backgroundColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = Color(if (AppColors.current.isDark) darkBackground else background)
 
 /** ボタンの文字・アイコンの色 */
-val PresetColor.contentColor: Color get() = Color(content)
+val PresetColor.contentColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = Color(if (AppColors.current.isDark) darkContent else content)
 
 /** Material Symbols（線のスタイル）の画像 */
 @get:DrawableRes

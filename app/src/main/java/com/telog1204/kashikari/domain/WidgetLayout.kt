@@ -40,6 +40,58 @@ object WidgetLayout {
         return floor((available + BUTTON_GAP_DP) / (BUTTON_HEIGHT_DP + BUTTON_GAP_DP)).toInt()
     }
 
+    /** ボタン1つの横幅（dp） */
+    fun buttonWidth(widthDp: Float): Float =
+        (widthDp - PADDING_DP * 2 - BUTTON_GAP_DP * (COLUMNS - 1)) / COLUMNS
+
+    /** 日本語を含む1行の高さは、文字の大きさの約1.45倍になる */
+    private const val LINE_HEIGHT_RATIO = 1.45f
+
+    /** 文字を小さくする下限（dp）。これより小さいと読めないので、それでも入らない分は後ろが切れる */
+    const val MIN_TEXT_DP = 10f
+
+    private const val TEXT_STEP_SP = 0.5f
+
+    /** 文字の大きさ（dp）から、1行の高さ（dp）を求める */
+    fun lineHeight(textDp: Float): Float = textDp * LINE_HEIGHT_RATIO
+
+    /**
+     * 1行に収まる文字の大きさ（sp）。[maxSp] から少しずつ小さくして、幅と高さの両方に入る最初の大きさを返す。
+     * sp と dp の比率も文字の幅も、スマホの文字サイズの設定とフォントで変わるので、計算のしかたを受け取る。
+     * @param toDp 文字の大きさを sp から dp に直す
+     * @param widthDp その大きさ（sp）で書いたときの文字の幅（dp）
+     */
+    fun fittingTextSp(
+        maxSp: Float,
+        maxWidthDp: Float,
+        maxHeightDp: Float,
+        toDp: (sp: Float) -> Float,
+        widthDp: (sp: Float) -> Float,
+    ): Float {
+        var sp = maxSp
+        while (toDp(sp) > MIN_TEXT_DP) {
+            if (widthDp(sp) <= maxWidthDp && lineHeight(toDp(sp)) <= maxHeightDp) break
+            sp -= TEXT_STEP_SP
+        }
+        return sp
+    }
+
+    /**
+     * 小さい表示の金額の大きさ（sp）。「残り」とアプリ名の行も入る高さに収める。
+     * それだと金額が「残り」の文字より小さくなるほど低いウィジェットでは、アプリ名の行の高さも金額に使う。
+     * @param fit 金額に使える高さ（dp）を渡すと、収まる大きさ（sp）を返す
+     */
+    fun smallAmountSp(
+        innerHeightDp: Float,
+        titleSp: Float,
+        titleHeightDp: Float,
+        appNameHeightDp: Float,
+        fit: (maxHeightDp: Float) -> Float,
+    ): Float {
+        val withAppName = fit(innerHeightDp - titleHeightDp - appNameHeightDp)
+        return if (withAppName >= titleSp) withAppName else fit(innerHeightDp - titleHeightDp)
+    }
+
     /** 出すボタン。高さが足りない分は出さない。 */
     fun visible(buttons: List<WidgetButton>, heightDp: Float): List<WidgetButton> =
         buttons.take(buttonRows(heightDp) * COLUMNS)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +58,7 @@ import com.telog1204.kashikari.ui.components.PresetButton
 import com.telog1204.kashikari.ui.components.SignBadge
 import com.telog1204.kashikari.ui.components.contentColor
 import com.telog1204.kashikari.ui.theme.AppColors
+import com.telog1204.kashikari.ui.theme.isLargeText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -218,9 +220,9 @@ private fun PresetSection(presets: List<Preset>, onClick: (Preset) -> Unit) {
 }
 
 @Composable
-private fun BalanceCard(balance: BigInteger) {
+private fun BalanceCard(balance: BigInteger?) {
     val colors = AppColors.current
-    val amountColor = when (balance.signum()) {
+    val amountColor = when (balance?.signum()) {
         1 -> colors.plusContent
         -1 -> colors.minusContent
         else -> Color.Unspecified
@@ -240,9 +242,13 @@ private fun BalanceCard(balance: BigInteger) {
         ) {
             Text("残り", style = MaterialTheme.typography.titleSmall)
             Text(
-                text = MoneyFormat.signed(balance),
+                // 読み込みが終わるまでは空にして、「0円」が一瞬見えないようにする（行の高さは変わらない）
+                text = balance?.let { MoneyFormat.signed(it) } ?: "",
                 color = amountColor,
                 fontSize = 48.sp,
+                // 1行に入らないときは、文字を小さくして収める
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 48.sp),
+                maxLines = 1,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
@@ -281,6 +287,8 @@ private fun DaySection(day: HistoryDay, onOpenRecord: (Long) -> Unit) {
 
 @Composable
 private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
+    // 文字が大きいときは、横に並べるとメモがほとんど入らないので、金額をメモの下の段に出す
+    val amountBelow = isLargeText()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -305,13 +313,22 @@ private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (amountBelow) HistoryAmount(item, Modifier.align(Alignment.End))
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = item.amountText,
-            color = item.type.contentColor(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+        if (!amountBelow) {
+            Spacer(Modifier.width(12.dp))
+            HistoryAmount(item)
+        }
     }
+}
+
+@Composable
+private fun HistoryAmount(item: HistoryItem, modifier: Modifier = Modifier) {
+    Text(
+        text = item.amountText,
+        color = item.type.contentColor(),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = modifier,
+    )
 }

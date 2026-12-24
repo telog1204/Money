@@ -64,7 +64,10 @@ object ShortcutPublisher {
             .build()
     }
 
-    /** ボタンの色の丸に、ボタンのアイコンを入れた画像（アダプティブアイコン） */
+    /**
+     * ボタンの色の丸に、ボタンのアイコンを入れた画像（アダプティブアイコン）。
+     * 画像として渡すのでスマホのモードの切り替えには合わせられず、いつもライトモードの色で描く。
+     */
     private fun icon(context: Context, preset: Preset): IconCompat {
         val density = context.resources.displayMetrics.density
         // アダプティブアイコンは 108dp 四方で、中央の 72dp が見える部分

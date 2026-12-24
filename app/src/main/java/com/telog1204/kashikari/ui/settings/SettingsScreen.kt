@@ -32,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import com.telog1204.kashikari.domain.NotificationFormat
 import com.telog1204.kashikari.domain.PresetFormat
 import com.telog1204.kashikari.ui.components.PresetIconBadge
 import com.telog1204.kashikari.ui.theme.AppColors
+import com.telog1204.kashikari.ui.theme.isLargeText
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -309,7 +311,7 @@ private fun NavigationRow(title: String, detail: String, onClick: () -> Unit) {
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = maxLinesUnlessLargeText(2),
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -321,6 +323,11 @@ private fun NavigationRow(title: String, detail: String, onClick: () -> Unit) {
         )
     }
 }
+
+/** 文字が大きいときは「…」で切れやすいので、行数を決めずに折り返して全部出す */
+@Composable
+@ReadOnlyComposable
+private fun maxLinesUnlessLargeText(maxLines: Int): Int = if (isLargeText()) Int.MAX_VALUE else maxLines
 
 @Composable
 internal fun SectionTitle(text: String, topPadding: Dp = 8.dp) {
@@ -368,7 +375,7 @@ private fun PresetRow(
                 text = preset.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                maxLines = maxLinesUnlessLargeText(1),
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -380,7 +387,7 @@ private fun PresetRow(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = maxLinesUnlessLargeText(1),
                 overflow = TextOverflow.Ellipsis,
             )
         }
