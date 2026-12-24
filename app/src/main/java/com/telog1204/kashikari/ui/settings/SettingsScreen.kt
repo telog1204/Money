@@ -3,6 +3,7 @@ package com.telog1204.kashikari.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +25,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,7 +43,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.telog1204.kashikari.R
 import com.telog1204.kashikari.data.Preset
+import com.telog1204.kashikari.domain.NotificationFormat
 import com.telog1204.kashikari.domain.PresetFormat
 import com.telog1204.kashikari.ui.components.PresetIconBadge
 import com.telog1204.kashikari.ui.theme.AppColors
@@ -64,11 +72,17 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenPreset: (Long) -> Unit,
     onAddPreset: () -> Unit,
+    canNotify: Boolean,
+    notificationRefused: Boolean,
+    onNotificationEnabledChange: (Boolean) -> Unit,
+    onOpenNotificationTiming: () -> Unit,
+    onOpenPhoneSettings: () -> Unit,
     onOpenShortcuts: () -> Unit,
 ) {
     val colors = AppColors.current
     val haptic = LocalHapticFeedback.current
     val saved by viewModel.presets.collectAsStateWithLifecycle()
+    val notification by viewModel.notification.collectAsStateWithLifecycle()
     val shortcutSummary by viewModel.shortcutSummary.collectAsStateWithLifecycle()
 
     // ドラッグ中は画面の中だけで並べ替え、指を離したときに保存する
@@ -188,18 +202,92 @@ fun SettingsScreen(
                     }
                 }
             }
+            item(key = "notification-title") {
+                SectionTitle("定期通知", topPadding = 24.dp)
+            }
+            item(key = "notification-card") {
+                SettingsCard {
+                    val settings = notification ?: return@SettingsCard
+                    SwitchRow(
+                        title = "残りを通知する",
+                        checked = settings.enabled,
+                        onCheckedChange = onNotificationEnabledChange,
+                    )
+                    val problem = when {
+                        canNotify -> null
+                        settings.enabled -> "スマホの設定で通知がオフになっているため、届きません"
+                        notificationRefused -> "通知が許可されていないため、オンにできません"
+                        else -> null
+                    }
+                    if (problem != null) NotificationProblem(problem, onOpenPhoneSettings)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationRow(
+                        title = "タイミング",
+                        detail = NotificationFormat.timing(settings.timing),
+                        onClick = onOpenNotificationTiming,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SwitchRow(
+                        title = "0円のときは通知しない",
+                        checked = settings.skipZero,
+                        onCheckedChange = viewModel::setNotificationSkipZero,
+                    )
+                }
+            }
             item(key = "shortcuts-title") {
                 SectionTitle("ショートカット（アイコン長押し）", topPadding = 24.dp)
             }
             item(key = "shortcuts-row") {
-                Surface(
-                    color = colors.card,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    shape = sectionShape(isFirst = true, isLast = true),
-                ) {
+                SettingsCard {
                     NavigationRow(title = "表示するボタン", detail = shortcutSummary, onClick = onOpenShortcuts)
                 }
             }
+        }
+    }
+}
+
+/** 設定の1つの欄をまとめる白いカード */
+@Composable
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = AppColors.current.card,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = sectionShape(isFirst = true, isLast = true),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
+
+/** 行のどこを押しても切り替わるスイッチ */
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** 通知を出せない理由と、それを直しに行くボタン */
+@Composable
+private fun NotificationProblem(message: String, onOpenPhoneSettings: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            // 画面を見ていなくても、理由が出たことがわかるようにする
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = onOpenPhoneSettings, contentPadding = PaddingValues(vertical = 8.dp)) {
+            Text("スマホの設定を開く")
         }
     }
 }
@@ -235,7 +323,7 @@ private fun NavigationRow(title: String, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionTitle(text: String, topPadding: Dp = 8.dp) {
+internal fun SectionTitle(text: String, topPadding: Dp = 8.dp) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,

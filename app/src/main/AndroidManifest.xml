@@ -3,6 +3,10 @@
 
     <!-- 時計アプリのタイマーを始める（設計書 6.1） -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- 定期通知を出す。Android 13 以上では、オンにしたときに許可を求める（設計書 8章） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 再起動したあとに、定期通知の予定を入れ直す -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".KashikariApplication"
@@ -35,6 +39,10 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.settings.NotificationTimingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.preset.PresetEditActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -64,6 +72,20 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/kashikari_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".notify.NotificationAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".notify.NotificationRescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
     </application>
 
