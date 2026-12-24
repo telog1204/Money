@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「+」と「−」を上下に並べた仮のアイコン（108dp、中央 66dp が安全領域） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,32h6v10h10v6h-10v10h-6v-10h-10v-6h10z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,66h26v6h-26z" />
+</vector>
